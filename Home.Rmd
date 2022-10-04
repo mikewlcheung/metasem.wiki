@@ -1,0 +1,58 @@
+---
+title: "Some tips in using the metaSEM package"
+author: Mike Cheung
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  github_document:
+    toc: true
+    toc_depth: 2
+---
+
+# Reading correlation matrices in R
+
+## Example 1
+* We may arrange the study characteristics and correlation coefficients as columns. That is, a row represents a study. [Boer16.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/data/Boer16.xlsx) contains a sample dataset (see `help(Boer16)` in the `metaSEM` package for the details of this study.)
+
+```{r, message=FALSE}
+library(metaSEM)
+library(readxl)
+
+## Read the first spreadsheet in the Excel file
+df <- read_excel("./data/Boer16.xlsx", sheet=1)
+
+## Show the first few cases
+head(df)
+
+## Show the variable names
+names(df)
+
+## Names of the variables
+my.var <- c("LMX", "TFL", "JS", "OC", "LE")
+
+## Create the variable names of the correlations
+my.cor <- vechs(outer(my.var, my.var, function(x, y) paste(x, y, sep="-")))
+my.cor
+
+## Split the data by rows
+my.list <- split(df, 1:nrow(df))
+
+my.df <- lapply(my.list, 
+                function(x) {mat <- vec2symMat(unlist(x[my.cor]), diag = FALSE)
+                             dimnames(mat) <- list(my.var, my.var)
+                             ## Assign NA in the diagonals when there is 
+                             ## no correlation at all
+                             index <- rowMeans(mat, na.rm=TRUE)==1
+                             diag(mat)[index] <- NA
+                             mat})
+
+## Trim the trailing white space in "study"
+df$Study <- trimws(df$Study)
+names(my.df) <- df$Study
+
+## Put everything into a list named "my.Boer16"
+my.Boer16 <- list(data=my.df, n=df$`Sample size`, RelLMX=df$LMX, RelTFL=df$TFL)
+```
+
+```
+sessionInfo()
+```
