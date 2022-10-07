@@ -1,0 +1,90 @@
+---
+title: "Reading correlation matrices to R"
+author: Mike Cheung
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  github_document:
+    toc: true
+    toc_depth: 2
+---
+
+# Example 1
+* We may arrange the study characteristics and correlation coefficients as columns. That is, a row represents a study. [Boer16.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/data/Boer16.xlsx) contains a sample dataset (see `help(Boer16)` in the `metaSEM` package for the details of this study.)
+
+```{r, message=FALSE}
+library(metaSEM)
+library(readxl)
+
+## Read the first spreadsheet in the Excel file
+my.df <- read_excel("./Boer16.xlsx", sheet=1)
+
+## Show the first few cases
+head(my.df)
+
+## Show the variable names
+names(my.df)
+
+## Names of the variables
+my.var <- c("LMX", "TFL", "JS", "OC", "LE")
+
+## Create the variable names of the correlations
+my.cor <- vechs(outer(my.var, my.var, function(x, y) paste(x, y, sep="-")))
+my.cor
+
+## Split the data by rows
+my.list <- split(my.df, 1:nrow(my.df))
+
+my.list <- lapply(my.list, 
+                function(x) {mat <- vec2symMat(unlist(x[my.cor]), diag = FALSE)
+                             dimnames(mat) <- list(my.var, my.var)
+                             ## Assign NA in the diagonals when there is 
+                             ## no correlation at all
+                             index <- rowMeans(mat, na.rm=TRUE)==1
+                             diag(mat)[index] <- NA
+                             mat})
+
+## Trim the trailing white space in "study"
+my.df$Study <- trimws(my.df$Study)
+names(my.list) <- my.df$Study
+
+## Put everything into a list
+my.Boer16 <- list(data=my.list, n=my.df$`Sample size`, RelLMX=my.df$LMX, RelTFL=my.df$TFL)
+```
+
+# Example 2
+* We may also use a spreadsheet to represent one correlation matrix. [Hunter83.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/data/Hunter83.xlsx) contains a sample dataset (see `help(Hunter83)` in the `metaSEM` package for the details of this study.)
+
+```{r}
+## Create an empty list to store the correlation matrices
+my.df <- list()
+
+## Read sheets 1 to 14
+for (i in as.character(1:14)) {
+  my.df[[i]] <- read_excel("./Hunter83.xlsx", sheet=i)
+}
+
+## Read study names and sample sizes in sheet "0"
+my.study <- read_excel("./Hunter83.xlsx", sheet="0")
+
+## Names of the variables
+my.var <- c("Ability", "Job_knowledge", "Work_sample", "Supervisor")
+
+my.df <- lapply(my.df, function(x) {mat <- matrix(unlist(x), ncol=4)
+                                    mat <- vechs(mat)
+                                    mat <- vec2symMat(mat, diag=FALSE)
+                                    dimnames(mat) <- list(my.var, my.var)
+                                    ## Assign NA in the diagonals when there is 
+                                    ## no correlation at all
+                                    index <- rowMeans(mat, na.rm=TRUE)==1
+                                    diag(mat)[index] <- NA
+                                    mat})
+          
+names(my.df) <- my.study$Study
+
+## Put everything into a list
+my.Hunter83 <- list(data=my.df, n=my.study$n)
+```
+
+```{r}
+sessionInfo()
+```
