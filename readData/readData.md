@@ -1,7 +1,7 @@
 Reading correlation matrices to R
 ================
 Mike Cheung
-October 07, 2022
+October 26, 2022
 
 -   <a href="#example-1" id="toc-example-1">Example 1</a>
 -   <a href="#example-2" id="toc-example-2">Example 2</a>
@@ -10,7 +10,7 @@ October 07, 2022
 
 -   We may arrange the study characteristics and correlation
     coefficients as columns. That is, a row represents a study.
-    [Boer16.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/data/Boer16.xlsx)
+    [Boer16.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/readData/Boer16.xlsx)
     contains a sample dataset (see `help(Boer16)` in the `metaSEM`
     package for the details of this study.)
 
@@ -82,7 +82,7 @@ my.Boer16 <- list(data=my.list, n=my.df$`Sample size`, RelLMX=my.df$LMX, RelTFL=
 # Example 2
 
 -   We may also use a spreadsheet to represent one correlation matrix.
-    [Hunter83.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/data/Hunter83.xlsx)
+    [Hunter83.xlsx](https://raw.githubusercontent.com/wiki/mikewlcheung/metasem/readData/Hunter83.xlsx)
     contains a sample dataset (see `help(Hunter83)` in the `metaSEM`
     package for the details of this study.)
 
@@ -141,7 +141,7 @@ sessionInfo()
     ## [1] stats     graphics  grDevices utils     datasets  methods   base     
     ## 
     ## other attached packages:
-    ## [1] readxl_1.4.0    metaSEM_1.2.5.1 OpenMx_2.20.6  
+    ## [1] readxl_1.4.0    metaSEM_1.2.6.1 OpenMx_2.20.7  
     ## 
     ## loaded via a namespace (and not attached):
     ##  [1] Rcpp_1.0.9         compiler_4.2.1     cellranger_1.1.0   pillar_1.7.0      
