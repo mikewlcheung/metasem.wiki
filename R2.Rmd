@@ -1,5 +1,5 @@
 ---
-title: "Getting R² in TSSEM"
+title: "Calculating R² in MASEM"
 author: Mike Cheung
 date: '`r format(Sys.Date(), "%B %d, %Y")`'
 output:
@@ -7,29 +7,33 @@ output:
   toc: true
   toc_depth: 2
 ---
-  
+
+# Sample data
 ```{r, message=FALSE}
 library(metaSEM)
 
 ## Sample data from Becker (1992)
 Becker92$data[1:2]
+```
 
+# TSSEM
+```{r}
 ## Proposed regression model
-model <- "## Regression paths
-          Math ~ Spatial2Math*Spatial + Verbal2Math*Verbal
-          Spatial ~~ CorSpatialVerbal*Verbal
-          ## Fix the variances of Spatial and Verbal at 1
-          Spatial ~~ 1*Spatial
-          Verbal ~~ 1*Verbal
-          ## Label the error variance of Math
-          Math ~~ ErrorVarMath*Math"
+model1 <- "## Regression paths
+           Math ~ Spatial2Math*Spatial + Verbal2Math*Verbal
+           Spatial ~~ CorSpatialVerbal*Verbal
+           ## Fix the variances of Spatial and Verbal at 1
+           Spatial ~~ 1*Spatial
+           Verbal ~~ 1*Verbal
+           ## Label the error variance of Math
+           Math ~~ ErrorVarMath*Math"
 
 ## Display the model
-plot(model)
+plot(model1)
 
 ## Convert it to RAM
-RAM <- lavaan2RAM(model, obs.variables=c("Math", "Spatial", "Verbal"))
-RAM
+RAM1 <- lavaan2RAM(model1, obs.variables=c("Math", "Spatial", "Verbal"))
+RAM1
 
 ## Stage 1 TSSEM with random-effects model
 rand1 <- tssem1(Becker92$data, Becker92$n, method="REM")
@@ -37,17 +41,48 @@ summary(rand1)
 
 ## Stage 2 TSSEM
 ## Two equivalent versions to calculate the R^2 and its 95% LBCI
-rand2 <- tssem2(rand1, RAM=RAM, intervals.type="LB",
-                mx.algebras=list(R2a=mxAlgebra(Spatial2Math^2+Verbal2Math^2
+rand2a <- tssem2(rand1, RAM=RAM1, intervals.type="LB",
+                 mx.algebras=list(R2a=mxAlgebra(Spatial2Math^2+Verbal2Math^2
                                               +2*CorSpatialVerbal*Spatial2Math*Verbal2Math,
                                               name="R2a"),
-                                 ## R^2 = 1 - error variance of Math
-                                 R2b=mxAlgebra(One-Smatrix[1,1], name="R2b"),
-                                 One=mxMatrix("Iden", ncol=1, nrow=1, name="One")))
-summary(rand2)
+                                  ## R^2 = 1 - error variance of Math
+                                  R2b=mxAlgebra(One-Smatrix[1,1], name="R2b"),
+                                  ## Define a 1x1 matrix of 1
+                                  One=mxMatrix("Iden", ncol=1, nrow=1, name="One")))
+summary(rand2a)
 
 ## Display the model with the parameter estimates
-plot(rand2)
+plot(rand2a, color="green")
+
+## An easier approach is to define the R2 in the model
+model2 <- "## Regression paths
+           Math ~ Spatial2Math*Spatial + Verbal2Math*Verbal
+           Spatial ~~ CorSpatialVerbal*Verbal
+           ## Fix the variances of Spatial and Verbal at 1
+           Spatial ~~ 1*Spatial
+           Verbal ~~ 1*Verbal
+           ## Label the error variance of Math
+           Math ~~ ErrorVarMath*Math
+           ## Define an R2
+           R2 := Spatial2Math^2+Verbal2Math^2+2*CorSpatialVerbal*Spatial2Math*Verbal2Math"
+
+## Convert it to RAM
+RAM2 <- lavaan2RAM(model2, obs.variables=c("Math", "Spatial", "Verbal"))
+RAM2
+
+rand2b <- tssem2(rand1, RAM=RAM2, intervals.type="LB")
+summary(rand2b)
+```
+
+# OSMASEM
+```{r}
+## Convert the data to the right format
+df <- Cor2DataFrame(Becker92)
+
+osmasem.fit <- osmasem(RAM=RAM2, data=df, intervals.type="LB")
+summary(osmasem.fit)
+
+plot(osmasem.fit, color="yellow")
 ```
 
 ```{r}

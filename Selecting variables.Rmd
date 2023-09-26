@@ -1,0 +1,55 @@
+---
+title: "Selecting variables in MASEM"
+author: Mike Cheung
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  github_document:
+  toc: true
+  toc_depth: 2
+---
+
+# Sample data
+* Sometimes, we want to select some of the variables in fitting structural equation models. The following code illustrates the procedures. 
+```{r, message=FALSE}
+library(metaSEM)
+
+## Sample data from Digman (1997)
+Digman97$data[1:2]
+```
+
+# TSSEM
+```{r}
+## Stage 1 TSSEM with random-effects model
+rand1 <- tssem1(Digman97$data, Digman97$n, method="REM")
+summary(rand1)
+
+## Stage 2 TSSEM
+## Suppose we only want to fit a one-factor model with 3 variables for illustration.
+model <- "## One-factor model with 3 indicators
+          Alpha=~A+C+ES"
+plot(model)  
+
+RAM <- lavaan2RAM(model, obs.variables=c("A","C","ES"))
+RAM
+
+rand2 <- tssem2(rand1, RAM=RAM, subset.variables=c("A","C","ES"))
+summary(rand2)
+
+## Display the model with the parameter estimates
+plot(rand2, color="green")
+```
+
+# OSMASEM
+```{r}
+## Convert the data to the right format
+df <- Cor2DataFrame(Digman97)
+
+osmasem.fit <- osmasem(RAM=RAM, data=df, subset.variables=c("A","C","ES"))
+summary(osmasem.fit)
+
+plot(osmasem.fit, color="yellow")
+```
+
+```{r}
+sessionInfo()
+```

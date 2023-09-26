@@ -1,0 +1,80 @@
+---
+title: "Running multiple-group analysis with wls()"
+author: Mike Cheung
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  github_document:
+  toc: true
+  toc_depth: 2
+---
+
+# Multiple-group WLS
+* We can convert the `wls` objects to `mxModel` to conduct a multiple-group analysis, but the goodness-of-fit indices need to be calculated manually.
+```{r, message=FALSE}
+library(metaSEM)
+
+## Sample sizes
+n1 <- 100
+n2 <- 200
+
+## Variable labels
+vars <- c("y", "x1", "x2")
+
+## Group 1 data and model
+R1 <- matrix(c(1.00, 0.22, 0.24, 
+               0.22, 1.00, 0.30, 
+               0.24, 0.30, 1.00), ncol=3, nrow=3,
+             dimnames=list(vars, vars))
+R1
+
+## Calculate the asymptotic sampling covariance matrix
+acov1 <- asyCov(R1, n1)
+
+## Model in group 1: b1a is different whereas the others are the same across groups.
+model1 <- "y ~ b1a*x1 + b2*x2
+           ## Variances of x1 and x2 are 1
+           x1 ~~ 1*x1
+           x2 ~~ 1*x2
+           ## x1 and x2 are correlated
+           x1 ~~ r*x2"
+
+RAM1 <- lavaan2RAM(model1, obs.variables=vars)
+
+## Create a mxModel without running it
+wls1 <- wls(model="Group1", Cov=R1, aCov=acov1, n=n1, RAM=RAM1, run=FALSE)
+
+## Group 2 data and model
+R2 <- matrix(c(1.00, 0.33, 0.41, 
+               0.33, 1.00, 0.35, 
+               0.41, 0.35, 1.00), ncol=3, nrow=3,
+             dimnames=list(vars, vars))
+R2
+
+## Calculate the asymptotic sampling covariance matrix
+acov2 <- asyCov(R2, n2)
+
+## Model in group 2: b1b is different whereas the others are the same across groups.
+model2 <- "y ~ b1b*x1 + b2*x2
+           ## Variances of x1 and x2 are 1
+           x1 ~~ 1*x1
+           x2 ~~ 1*x2
+           ## x1 and x2 are correlated
+           x1 ~~ r*x2"
+
+RAM2 <- lavaan2RAM(model2, obs.variables=vars)
+
+## Create a mxModel without running it
+wls2 <- wls(model="Group2", Cov=R2, aCov=acov2, n=n2, RAM=RAM2, run=FALSE)
+
+## Combine both groups
+wls.model <- mxModel(model="combined", wls1, wls2, mxFitFunctionMultigroup(c("Group1", "Group2")))
+
+wls.fit <- mxRun(wls.model)
+
+summary(wls.fit)
+
+```
+
+```{r}
+sessionInfo()
+```
